@@ -1,0 +1,82 @@
+name: TenderPulse AI Daily Digest
+
+on:
+  schedule:
+    # Runs daily at 01:30 UTC (07:00 AM IST)
+    - cron: "30 1 * * *"
+  workflow_dispatch:
+    inputs:
+      demo_mode:
+        description: "Run pipeline with built-in --demo tender dataset"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+      dry_run:
+        description: "Skip sending emails and DB writes (log matches only)"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+
+concurrency:
+  group: tenderpulse-daily-digest
+  cancel-in-progress: false
+
+jobs:
+  run-digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    env:
+      HF_HOME: ${{ github.workspace }}/.cache/huggingface
+      TOKENIZERS_PARALLELISM: "false"
+      OMP_NUM_THREADS: "2"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Cache Hugging Face model weights (nomic-embed-text-v1.5)
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/.cache/huggingface
+          key: hf-nomic-embed-v1.5-${{ hashFiles('requirements.txt') }}
+          restore-keys: |
+            hf-nomic-embed-v1.5-
+
+      - name: Install CPU-only dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Execute TenderPulse AI pipeline
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_MODEL: ${{ secrets.LLM_MODEL }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
+          MATCH_THRESHOLD: ${{ vars.MATCH_THRESHOLD || '0.58' }}
+          MAX_MATCHES_PER_DIGEST: ${{ vars.MAX_MATCHES_PER_DIGEST || '5' }}
+        run: |
+          ARGS=""
+          if [ "${{ github.event.inputs.demo_mode }}" = "true" ]; then
+            ARGS="$ARGS --demo"
+          fi
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+          python pipeline.py $ARGS
