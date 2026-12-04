@@ -206,7 +206,7 @@ def get_demo_tenders() -> list[TenderNotice]:
             budget_inr=3_90_00_000,
             budget_usd=round(3_90_00_000 / USD_TO_INR, 2),
             deadline=(now + timedelta(days=19)).isoformat(),
-            url="https://tenders.gov.in/",
+            url="https://eprocure.gov.in/eprocure/app",
             description=(
                 "Deploy a sub-50ms UPI/IMPS fraud risk scoring engine, graph-based mule "
                 "account detection, automated FIU-IND STR/CTR regulatory reporting, and "
