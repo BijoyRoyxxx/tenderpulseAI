@@ -38,139 +38,232 @@ st.markdown(
     <style>
       @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
+      /* Hide Streamlit Chrome / Black Deploy Bar completely */
+      header[data-testid="stHeader"],
+      [data-testid="stToolbar"],
+      [data-testid="stDecoration"],
+      [data-testid="stStatusWidget"],
+      .stDeployButton,
+      #MainMenu,
+      footer {
+        display: none !important;
+        visibility: hidden !important;
+        height: 0 !important;
+      }
+
+      .block-container {
+        padding-top: 2rem !important;
+        padding-bottom: 3rem !important;
+        max-width: 1180px !important;
+      }
+
       html, body, [class*="css"] {
         font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Plus Jakarta Sans', sans-serif;
         color: #1E1B4B;
+        color-scheme: light !important;
       }
 
       /* Luminous Ambient Canvas for Liquid Glass Refraction */
       .stApp {
         background:
-          radial-gradient(circle at 12% 10%, rgba(197, 155, 39, 0.16) 0%, transparent 42%),
-          radial-gradient(circle at 88% 18%, rgba(49, 46, 129, 0.14) 0%, transparent 45%),
-          radial-gradient(circle at 50% 90%, rgba(197, 155, 39, 0.10) 0%, transparent 50%),
-          linear-gradient(160deg, #F7F4EE 0%, #EFECE4 55%, #F4F1EA 100%);
-        background-attachment: fixed;
+          radial-gradient(circle at 12% 10%, rgba(197, 155, 39, 0.20) 0%, transparent 42%),
+          radial-gradient(circle at 88% 18%, rgba(49, 46, 129, 0.16) 0%, transparent 45%),
+          radial-gradient(circle at 50% 90%, rgba(197, 155, 39, 0.12) 0%, transparent 50%),
+          linear-gradient(160deg, #F8F5EE 0%, #EDE9DF 55%, #F5F2EA 100%) !important;
+        background-attachment: fixed !important;
+      }
+
+      /* Force crisp Royal Indigo contrast on all main-area labels & text */
+      [data-testid="stAppViewContainer"] [data-testid="stWidgetLabel"] p,
+      [data-testid="stAppViewContainer"] [data-testid="stWidgetLabel"] label,
+      [data-testid="stAppViewContainer"] .stMarkdown p,
+      [data-testid="stAppViewContainer"] .stCaption,
+      [data-testid="stAppViewContainer"] h1,
+      [data-testid="stAppViewContainer"] h2,
+      [data-testid="stAppViewContainer"] h3,
+      [data-testid="stAppViewContainer"] h4 {
+        color: #1E1B4B !important;
+      }
+      [data-testid="stAppViewContainer"] [data-testid="stWidgetLabel"] p {
+        font-weight: 600 !important;
+        font-size: 0.92rem !important;
       }
 
       /* Frosted Royal Glass Sidebar */
       section[data-testid="stSidebar"] {
-        background: linear-gradient(180deg, rgba(30, 27, 75, 0.86) 0%, rgba(24, 21, 62, 0.92) 100%) !important;
-        backdrop-filter: blur(28px) saturate(180%) !important;
-        -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
-        border-right: 1px solid rgba(255, 255, 255, 0.16) !important;
-        box-shadow: inset -1px 0 0 rgba(197, 155, 39, 0.25);
+        background: linear-gradient(180deg, rgba(30, 27, 75, 0.90) 0%, rgba(22, 19, 58, 0.95) 100%) !important;
+        backdrop-filter: blur(30px) saturate(180%) !important;
+        -webkit-backdrop-filter: blur(30px) saturate(180%) !important;
+        border-right: 1px solid rgba(255, 255, 255, 0.18) !important;
+        box-shadow: inset -1px 0 0 rgba(197, 155, 39, 0.28);
         color: #FAF8F5;
       }
       section[data-testid="stSidebar"] * {
         color: #F6F3EA !important;
       }
       section[data-testid="stSidebar"] .stAlert {
-        background: rgba(255, 255, 255, 0.09) !important;
-        backdrop-filter: blur(14px) !important;
-        border: 1px solid rgba(255, 255, 255, 0.18) !important;
-        border-radius: 16px !important;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+        background: rgba(255, 255, 255, 0.10) !important;
+        backdrop-filter: blur(16px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.22) !important;
+        border-radius: 18px !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
       }
 
-      /* Liquid Glass Inputs & Textareas */
+      /* Liquid Glass Inputs, Textareas & Selectboxes (Light Frosted Glass, Dark Text) */
       .stTextInput > div > div,
       .stTextArea > div > div,
       .stSelectbox > div > div,
       .stNumberInput > div > div,
-      .stMultiSelect > div > div {
-        background: rgba(255, 255, 255, 0.58) !important;
-        backdrop-filter: blur(18px) saturate(160%) !important;
-        -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
-        border: 1px solid rgba(255, 255, 255, 0.72) !important;
-        border-radius: 16px !important;
+      .stMultiSelect > div > div,
+      [data-baseweb="input"],
+      [data-baseweb="textarea"],
+      [data-baseweb="select"] > div {
+        background: rgba(255, 255, 255, 0.72) !important;
+        backdrop-filter: blur(22px) saturate(180%) !important;
+        -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+        border: 1px solid rgba(255, 255, 255, 0.88) !important;
+        border-radius: 18px !important;
+        color: #1E1B4B !important;
         box-shadow:
-          inset 0 1px 1px rgba(255, 255, 255, 0.85),
-          0 4px 16px rgba(30, 27, 75, 0.05) !important;
+          inset 0 1px 1.5px rgba(255, 255, 255, 0.95),
+          0 6px 20px rgba(30, 27, 75, 0.06) !important;
+      }
+      .stTextInput input,
+      .stTextArea textarea,
+      .stNumberInput input,
+      [data-baseweb="select"] span,
+      [data-baseweb="select"] div,
+      [data-baseweb="input"] input,
+      [data-baseweb="textarea"] textarea {
+        background: transparent !important;
+        color: #1E1B4B !important;
+        -webkit-text-fill-color: #1E1B4B !important;
+        caret-color: #1E1B4B !important;
+      }
+      .stTextInput input::placeholder,
+      .stTextArea textarea::placeholder {
+        color: #6E6B8A !important;
+        -webkit-text-fill-color: #6E6B8A !important;
       }
       .stTextInput > div > div:focus-within,
-      .stTextArea > div > div:focus-within {
+      .stTextArea > div > div:focus-within,
+      [data-baseweb="select"] > div:focus-within {
         border-color: rgba(197, 155, 39, 0.85) !important;
         box-shadow:
-          inset 0 1px 1px rgba(255, 255, 255, 0.9),
-          0 0 0 3px rgba(197, 155, 39, 0.18) !important;
+          inset 0 1px 1.5px rgba(255, 255, 255, 0.95),
+          0 0 0 3px rgba(197, 155, 39, 0.20) !important;
+      }
+
+      /* Royal Indigo & Gold Sliders (Override Streamlit Red) */
+      [data-testid="stSlider"] [role="slider"] {
+        background-color: #C59B27 !important;
+        border: 2px solid #FFFFFF !important;
+        box-shadow: 0 2px 10px rgba(30, 27, 75, 0.28) !important;
+      }
+      [data-testid="stSlider"] [data-testid="stTickBarMin"],
+      [data-testid="stSlider"] [data-testid="stTickBarMax"],
+      [data-testid="stSlider"] div[data-testid="stThumbValue"] {
+        color: #1E1B4B !important;
+        font-weight: 700 !important;
+      }
+      [data-baseweb="slider"] > div > div > div:first-child {
+        background: rgba(30, 27, 75, 0.16) !important;
+      }
+      [data-baseweb="slider"] > div > div > div:nth-child(2) {
+        background: linear-gradient(90deg, #1E1B4B, #C59B27) !important;
       }
 
       /* Liquid Glass Primary Pill Buttons */
       .stButton > button[kind="primary"],
       div[data-testid="stFormSubmitButton"] > button {
-        background: linear-gradient(135deg, rgba(30, 27, 75, 0.90) 0%, rgba(49, 46, 129, 0.86) 100%) !important;
+        background: linear-gradient(135deg, rgba(30, 27, 75, 0.92) 0%, rgba(49, 46, 129, 0.88) 100%) !important;
         backdrop-filter: blur(18px) saturate(180%) !important;
         color: #FAF8F5 !important;
-        border: 1px solid rgba(230, 193, 90, 0.65) !important;
+        border: 1px solid rgba(230, 193, 90, 0.72) !important;
         border-radius: 999px !important;
         font-weight: 600 !important;
-        padding: 0.65rem 1.5rem !important;
+        padding: 0.7rem 1.6rem !important;
         box-shadow:
-          inset 0 1px 1px rgba(255, 255, 255, 0.35),
-          0 10px 24px rgba(30, 27, 75, 0.22) !important;
+          inset 0 1px 1.5px rgba(255, 255, 255, 0.38),
+          0 12px 26px rgba(30, 27, 75, 0.22) !important;
         transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1) !important;
+      }
+      .stButton > button[kind="primary"] p,
+      div[data-testid="stFormSubmitButton"] > button p {
+        color: #FAF8F5 !important;
       }
       .stButton > button[kind="primary"]:hover,
       div[data-testid="stFormSubmitButton"] > button:hover {
         transform: translateY(-2px) scale(1.01);
         box-shadow:
-          inset 0 1px 2px rgba(255, 255, 255, 0.45),
-          0 14px 30px rgba(30, 27, 75, 0.28) !important;
+          inset 0 1px 2px rgba(255, 255, 255, 0.48),
+          0 16px 32px rgba(30, 27, 75, 0.28) !important;
       }
 
       /* Liquid Glass Secondary Pill Buttons */
       .stButton > button,
       .stLinkButton > a {
-        background: rgba(255, 255, 255, 0.56) !important;
-        backdrop-filter: blur(16px) saturate(180%) !important;
-        -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
-        border: 1px solid rgba(255, 255, 255, 0.78) !important;
+        background: rgba(255, 255, 255, 0.68) !important;
+        backdrop-filter: blur(18px) saturate(180%) !important;
+        -webkit-backdrop-filter: blur(18px) saturate(180%) !important;
+        border: 1px solid rgba(255, 255, 255, 0.88) !important;
         border-radius: 999px !important;
         color: #1E1B4B !important;
         font-weight: 600 !important;
         box-shadow:
-          inset 0 1px 1px rgba(255, 255, 255, 0.9),
-          0 4px 14px rgba(30, 27, 75, 0.06) !important;
+          inset 0 1px 1.5px rgba(255, 255, 255, 0.95),
+          0 6px 16px rgba(30, 27, 75, 0.06) !important;
         transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1) !important;
+      }
+      .stButton > button p,
+      .stLinkButton > a p {
+        color: #1E1B4B !important;
       }
       .stButton > button:hover,
       .stLinkButton > a:hover {
-        background: rgba(254, 249, 231, 0.78) !important;
-        border-color: rgba(197, 155, 39, 0.6) !important;
+        background: rgba(254, 249, 231, 0.86) !important;
+        border-color: rgba(197, 155, 39, 0.65) !important;
         transform: translateY(-1px);
       }
 
       /* Floating Segmented Liquid Glass Tabs */
       .stTabs [data-baseweb="tab-list"] {
-        background: rgba(255, 255, 255, 0.45);
-        backdrop-filter: blur(20px) saturate(180%);
-        border: 1px solid rgba(255, 255, 255, 0.7);
-        border-radius: 999px;
-        padding: 5px;
-        gap: 6px;
-        width: fit-content;
+        background: rgba(255, 255, 255, 0.60) !important;
+        backdrop-filter: blur(22px) saturate(180%) !important;
+        -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+        border: 1px solid rgba(255, 255, 255, 0.85) !important;
+        border-radius: 999px !important;
+        padding: 5px !important;
+        gap: 6px !important;
+        width: fit-content !important;
         box-shadow:
-          inset 0 1px 1px rgba(255, 255, 255, 0.85),
-          0 6px 20px rgba(30, 27, 75, 0.05);
+          inset 0 1px 1.5px rgba(255, 255, 255, 0.95),
+          0 8px 22px rgba(30, 27, 75, 0.06) !important;
       }
       .stTabs [data-baseweb="tab"] {
-        background-color: transparent;
+        background-color: transparent !important;
         border-radius: 999px !important;
-        padding: 8px 20px;
-        font-weight: 600;
-        color: #5C587A;
+        padding: 8px 20px !important;
+        font-weight: 600 !important;
+        color: #3E3A5E !important;
         border: none !important;
+      }
+      .stTabs [data-baseweb="tab"] p {
+        color: #3E3A5E !important;
       }
       .stTabs [aria-selected="true"] {
         color: #FAF8F5 !important;
-        background: linear-gradient(135deg, rgba(30, 27, 75, 0.92), rgba(49, 46, 129, 0.88)) !important;
+        background: linear-gradient(135deg, rgba(30, 27, 75, 0.94), rgba(49, 46, 129, 0.90)) !important;
         box-shadow:
-          inset 0 1px 1px rgba(255, 255, 255, 0.3),
-          0 4px 12px rgba(30, 27, 75, 0.2) !important;
+          inset 0 1px 1px rgba(255, 255, 255, 0.35),
+          0 4px 14px rgba(30, 27, 75, 0.22) !important;
       }
-      .stTabs [data-baseweb="tab-highlight"] {
-        display: none;
+      .stTabs [aria-selected="true"] p {
+        color: #FAF8F5 !important;
+      }
+      .stTabs [data-baseweb="tab-highlight"],
+      .stTabs [data-baseweb="tab-border"] {
+        display: none !important;
       }
 
       /* Royal Liquid Glass Hero */
