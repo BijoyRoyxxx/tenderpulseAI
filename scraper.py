@@ -71,7 +71,7 @@ def get_demo_tenders() -> list[TenderNotice]:
             region="North America",
             budget_usd=480000,
             deadline=(now + timedelta(days=24)).isoformat(),
-            url="https://example.gov/tenders/zero-trust-health-portal",
+            url="https://sam.gov/content/opportunities",
             description=(
                 "Seeking an experienced cloud security vendor to migrate legacy on-premise "
                 "patient intake workloads to AWS/Azure GovCloud with Zero-Trust IAM, "
@@ -89,7 +89,7 @@ def get_demo_tenders() -> list[TenderNotice]:
             region="India",
             budget_usd=320000,
             deadline=(now + timedelta(days=19)).isoformat(),
-            url="https://example.gov.in/tenders/ai-citizen-copilot",
+            url="https://gem.gov.in/",
             description=(
                 "Design, fine-tune, and deploy an on-premise or VPC-isolated RAG and "
                 "document extraction pipeline supporting English, Hindi, and Bengali. "
@@ -107,7 +107,7 @@ def get_demo_tenders() -> list[TenderNotice]:
             region="Europe",
             budget_usd=750000,
             deadline=(now + timedelta(days=35)).isoformat(),
-            url="https://example.europa.eu/grants/grid-battery-telemetry",
+            url="https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/home",
             description=(
                 "Non-dilutive R&D grant for SMEs building edge-to-cloud IoT telemetry, "
                 "time-series anomaly detection, and digital twin forecasting for utility-scale "
@@ -124,7 +124,7 @@ def get_demo_tenders() -> list[TenderNotice]:
             region="India",
             budget_usd=610000,
             deadline=(now + timedelta(days=28)).isoformat(),
-            url="https://example.gov.in/tenders/erp-tax-modernization",
+            url="https://eprocure.gov.in/eprocure/app",
             description=(
                 "Implementation of a modular cloud ERP covering procurement, vendor billing, "
                 "automated e-invoicing/GST reconciliation, role-based approval workflows, "
@@ -141,7 +141,7 @@ def get_demo_tenders() -> list[TenderNotice]:
             region="North America",
             budget_usd=540000,
             deadline=(now + timedelta(days=30)).isoformat(),
-            url="https://example.org/rfp/fhir-clinical-recruitment",
+            url="https://www.grants.gov/search-grants",
             description=(
                 "Build a HIPAA-compliant HL7 FHIR R4 integration layer and clinician-facing "
                 "eligibility matching portal that screens anonymized EHR records against "
@@ -158,7 +158,7 @@ def get_demo_tenders() -> list[TenderNotice]:
             region="APAC",
             budget_usd=410000,
             deadline=(now + timedelta(days=21)).isoformat(),
-            url="https://example.sg/tenders/aml-sanctions-engine",
+            url="https://www.gebiz.gov.sg/",
             description=(
                 "Deploy a low-latency anti-money laundering rule + ML scoring engine with "
                 "FATF/OFAC sanctions list fuzzy matching, case management UI, and "
@@ -175,7 +175,7 @@ def get_demo_tenders() -> list[TenderNotice]:
             region="Europe",
             budget_usd=260000,
             deadline=(now + timedelta(days=17)).isoformat(),
-            url="https://example.edu/tenders/adaptive-stem-lms",
+            url="https://ted.europa.eu/en/",
             description=(
                 "SaaS learning management and formative assessment platform with GDPR "
                 "data residency in EU, WCAG 2.1 AA accessibility, LTI 1.3 integration, "
@@ -192,7 +192,7 @@ def get_demo_tenders() -> list[TenderNotice]:
             region="Global",
             budget_usd=390000,
             deadline=(now + timedelta(days=26)).isoformat(),
-            url="https://example.int/rfp/cold-chain-visibility",
+            url="https://www.ungm.org/Public/Notice",
             description=(
                 "End-to-end shipment tracking, BLE/LoRaWAN temperature excursion alerting, "
                 "customs document digitization, and route-risk forecasting across "

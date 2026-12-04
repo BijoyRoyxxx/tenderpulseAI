@@ -19,7 +19,7 @@ from supabase import Client, create_client
 
 from embedder import NomicEmbedder, cosine_similarity, get_embedder
 from llm_drafter import generate_bid_brief
-from scraper import get_demo_tenders
+from scraper import fetch_grants_gov, get_demo_tenders
 
 load_dotenv()
 
@@ -448,6 +448,21 @@ def load_demo_tenders_with_vectors() -> list[dict[str, Any]]:
     return rows
 
 
+@st.cache_data(ttl=1800, show_spinner="Fetching live public grants from Grants.gov...")
+def load_live_grants_with_vectors() -> list[dict[str, Any]]:
+    live = fetch_grants_gov(rows=12)
+    if not live:
+        return []
+    embedder = load_embedder_singleton()
+    vectors = embedder.embed_documents([t.to_embedding_text() for t in live])
+    rows = []
+    for t, vec in zip(live, vectors):
+        d = t.model_dump()
+        d["embedding"] = vec
+        rows.append(d)
+    return rows
+
+
 def get_supabase() -> Client | None:
     url = os.getenv("SUPABASE_URL", "").strip()
     key = (
@@ -464,12 +479,13 @@ def match_tenders_live(
     threshold: float,
     top_k: int,
     sb: Client | None,
+    source_mode: str = "Curated Multi-Sector Samples",
 ) -> tuple[list[dict[str, Any]], str]:
-    """Match a capability profile against saved workspace tenders or demo library."""
+    """Match a capability profile against saved workspace, live Grants.gov, or curated samples."""
     embedder = load_embedder_singleton()
     query_vec = embedder.embed_query(profile_text)
 
-    if sb is not None:
+    if source_mode == "Workspace Library (Supabase)" and sb is not None:
         try:
             resp = sb.rpc(
                 "match_tenders_for_profile",
@@ -480,9 +496,22 @@ def match_tenders_live(
                 },
             ).execute()
             if resp.data:
-                return resp.data, "Your Live Tender Library"
+                return resp.data, "Your Live Workspace Library"
         except Exception:  # noqa: BLE001
             pass
+
+    if source_mode == "Live Public Grants (Grants.gov)":
+        live_rows = load_live_grants_with_vectors()
+        if live_rows:
+            scored = []
+            for row in live_rows:
+                sim = cosine_similarity(query_vec, row["embedding"])
+                if sim >= threshold:
+                    item = dict(row)
+                    item["similarity"] = sim
+                    scored.append(item)
+            scored.sort(key=lambda r: r["similarity"], reverse=True)
+            return scored[:top_k], "Live Grants.gov Feed"
 
     demo_rows = load_demo_tenders_with_vectors()
     scored = []
@@ -493,7 +522,7 @@ def match_tenders_live(
             item["similarity"] = sim
             scored.append(item)
     scored.sort(key=lambda r: r["similarity"], reverse=True)
-    return scored[:top_k], "Curated Sample Tender Library"
+    return scored[:top_k], "Curated Multi-Sector Sample Library"
 
 
 def _render_human_brief(brief: dict[str, Any]) -> None:
@@ -555,34 +584,105 @@ def _render_human_brief(brief: dict[str, Any]) -> None:
     )
 
 
+def _sidebar_glass_pill(label: str, value: str, dot_color: str = "#34D399") -> None:
+    st.markdown(
+        f"""
+        <div style="
+          background: rgba(255, 255, 255, 0.10);
+          backdrop-filter: blur(16px);
+          -webkit-backdrop-filter: blur(16px);
+          border: 1px solid rgba(255, 255, 255, 0.22);
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+          border-radius: 16px;
+          padding: 12px 14px;
+          margin-bottom: 10px;
+        ">
+          <div style="display:flex;align-items:center;gap:8px;font-size:0.78rem;color:#E6C15A;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;">
+            <span style="width:8px;height:8px;border-radius:999px;background:{dot_color};display:inline-block;box-shadow:0 0 8px {dot_color};"></span>
+            {html.escape(label)}
+          </div>
+          <div style="font-size:0.93rem;color:#FAF8F5;font-weight:600;margin-top:3px;">
+            {html.escape(value)}
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def _render_notice_dossier(tender: dict[str, Any]) -> None:
+    """Render an inline Liquid Glass RFP/Grant dossier with real procurement metadata."""
+    meta = tender.get("raw_metadata") or {}
+    meta_items = "".join(
+        f"<span style='display:inline-block;background:rgba(30,27,75,0.06);padding:4px 10px;"
+        f"border-radius:999px;font-size:0.8rem;color:#1E1B4B;margin:0 6px 6px 0;'>"
+        f"<strong>{html.escape(str(k).replace('_', ' ').title())}:</strong> {html.escape(str(v))}</span>"
+        for k, v in meta.items()
+    )
+    meta_block = (
+        f"<div style='margin-top:10px;'>{meta_items}</div>"
+        if meta_items
+        else ""
+    )
+    budget = f"${float(tender['budget_usd']):,.0f}" if tender.get("budget_usd") else "Undisclosed"
+    deadline = str(tender.get("deadline") or "Open")[:10]
+    st.markdown(
+        f"""
+        <div class="royal-brief-box" style="border-left-color:#1E1B4B;">
+          <div style="font-size:0.78rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#8A6914;margin-bottom:6px;">
+            Official Opportunity Dossier &bull; Ref {html.escape(str(tender.get('external_id', 'N/A')))}
+          </div>
+          <div style="font-size:1.05rem;font-weight:700;color:#1E1B4B;margin-bottom:6px;">
+            {html.escape(tender.get('title', ''))}
+          </div>
+          <div style="font-size:0.88rem;color:#5C587A;margin-bottom:10px;">
+            <strong>Issuing Authority:</strong> {html.escape(tender.get('agency', 'N/A'))} &nbsp;|&nbsp;
+            <strong>Estimated Value:</strong> {budget} &nbsp;|&nbsp;
+            <strong>Submission Deadline:</strong> {html.escape(deadline)}
+          </div>
+          <p style="margin:0;font-size:0.93rem;line-height:1.6;color:#1E1B4B;">
+            {html.escape(tender.get('description', ''))}
+          </p>
+          {meta_block}
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 # ------------------------------------------------------------------------------
 # Sidebar: Warm, Humanized Workspace Status
 # ------------------------------------------------------------------------------
 sb_client = get_supabase()
 with st.sidebar:
     st.markdown("## 👑 TenderPulse AI")
-    st.caption("Your quiet, reliable capture partner.")
+    st.markdown(
+        "<p style='color:#DDD9CE;font-size:0.88rem;margin-top:-8px;'>Your quiet, reliable capture partner.</p>",
+        unsafe_allow_html=True,
+    )
     st.divider()
 
-    st.success("Matching Engine: Ready")
+    _sidebar_glass_pill("Matching Engine", "Ready & Running Locally", "#34D399")
     if sb_client is not None:
-        st.success("Workspace: Connected")
+        _sidebar_glass_pill("Workspace", "Connected to Supabase", "#34D399")
     else:
-        st.info("Workspace: Interactive Demo Mode")
+        _sidebar_glass_pill("Workspace", "Interactive Demo & Live Grants", "#F0D27A")
 
     llm_configured = bool(os.getenv("LLM_API_KEY", "").strip()) or (
         "localhost" in os.getenv("LLM_BASE_URL", "")
     )
     if llm_configured:
-        st.success("Proposal Brief Writer: AI Active")
+        _sidebar_glass_pill("Proposal Brief Writer", "AI Strategist Active", "#34D399")
     else:
-        st.info("Proposal Brief Writer: Instant Guided Mode")
+        _sidebar_glass_pill("Proposal Brief Writer", "Instant Guided Briefs", "#F0D27A")
 
     st.divider()
     st.markdown("**Daily Morning Digest**")
-    st.caption(
-        "Every morning at **7:00 AM IST**, we scan new public tenders and grants "
-        "and send only the best fits straight to your inbox."
+    st.markdown(
+        "<p style='color:#DDD9CE;font-size:0.85rem;line-height:1.5;'>"
+        "Every morning at <strong>7:00 AM IST</strong>, we scan new public tenders and grants "
+        "and send only the best fits straight to your inbox.</p>",
+        unsafe_allow_html=True,
     )
 
 # ------------------------------------------------------------------------------
@@ -634,6 +734,14 @@ with tab_matcher:
             value="Meridian Cloud Partners",
             help="Used to personalize your executive bid brief.",
         )
+        source_options = ["Curated Multi-Sector Samples", "Live Public Grants (Grants.gov)"]
+        if sb_client is not None:
+            source_options.insert(0, "Workspace Library (Supabase)")
+        source_mode = st.selectbox(
+            "Opportunity Source",
+            options=source_options,
+            help="Switch between multi-sector sample RFPs or live US federal grants from Grants.gov.",
+        )
         strictness = st.select_slider(
             "Match Strictness",
             options=["Broad Discovery", "Balanced", "High Precision"],
@@ -651,9 +759,16 @@ with tab_matcher:
         if not profile_input.strip():
             st.error("Tell us a little about your company first so we can match opportunities.")
         else:
+            for k in list(st.session_state.keys()):
+                if k.startswith(("brief_data_", "dossier_open_")):
+                    del st.session_state[k]
             with st.spinner("Reading open tenders and ranking the best fits for your team..."):
                 matches, source_label = match_tenders_live(
-                    profile_input, threshold_map[strictness], top_k_input, sb_client
+                    profile_input,
+                    threshold_map[strictness],
+                    top_k_input,
+                    sb_client,
+                    source_mode=source_mode,
                 )
             st.session_state["live_matches"] = matches
             st.session_state["live_source"] = source_label
@@ -702,7 +817,7 @@ with tab_matcher:
                 unsafe_allow_html=True,
             )
 
-            btn_col, link_col = st.columns([1.4, 3.6])
+            btn_col, dossier_col, link_col = st.columns([1.45, 1.45, 2.1])
             with btn_col:
                 if st.button("Prepare Executive Brief", key=f"brief_{idx}"):
                     with st.spinner("Putting together your Go / No-Go brief..."):
@@ -713,13 +828,26 @@ with tab_matcher:
                             similarity_score=sim,
                         )
                     st.session_state[f"brief_data_{idx}"] = brief.model_dump()
+            with dossier_col:
+                if st.button("View Full RFP Dossier", key=f"dossier_{idx}"):
+                    st.session_state[f"dossier_open_{idx}"] = not st.session_state.get(
+                        f"dossier_open_{idx}", False
+                    )
             with link_col:
+                portal_label = (
+                    "Open Grant on Grants.gov &rarr;"
+                    if m.get("source") == "grants_gov"
+                    else "Visit Official Portal &rarr;"
+                )
                 st.markdown(
-                    f"<div style='padding-top:8px;'><a href='{html.escape(m['url'])}' target='_blank' "
+                    f"<div style='padding-top:9px;'><a href='{html.escape(m['url'])}' target='_blank' "
                     f"style='color:#1E1B4B;font-weight:600;text-decoration:underline;'>"
-                    f"Read Official Notice &rarr;</a></div>",
+                    f"{portal_label}</a></div>",
                     unsafe_allow_html=True,
                 )
+
+            if st.session_state.get(f"dossier_open_{idx}"):
+                _render_notice_dossier(m)
 
             if f"brief_data_{idx}" in st.session_state:
                 _render_human_brief(st.session_state[f"brief_data_{idx}"])
