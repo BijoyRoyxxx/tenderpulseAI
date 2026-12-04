@@ -31,8 +31,7 @@ st.set_page_config(
 )
 
 # ------------------------------------------------------------------------------
-# Single Royal Color Palette: Royal Indigo (#1E1B4B) & Imperial Gold (#C59B27)
-# on Warm Ivory (#FAF8F5)
+# iOS Liquid Glass UI + Single Royal Palette (Royal Indigo #1E1B4B & Imperial Gold #C59B27)
 # ------------------------------------------------------------------------------
 st.markdown(
     """
@@ -40,148 +39,233 @@ st.markdown(
       @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
       html, body, [class*="css"] {
-        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Plus Jakarta Sans', sans-serif;
         color: #1E1B4B;
       }
 
+      /* Luminous Ambient Canvas for Liquid Glass Refraction */
       .stApp {
-        background-color: #FAF8F5;
+        background:
+          radial-gradient(circle at 12% 10%, rgba(197, 155, 39, 0.16) 0%, transparent 42%),
+          radial-gradient(circle at 88% 18%, rgba(49, 46, 129, 0.14) 0%, transparent 45%),
+          radial-gradient(circle at 50% 90%, rgba(197, 155, 39, 0.10) 0%, transparent 50%),
+          linear-gradient(160deg, #F7F4EE 0%, #EFECE4 55%, #F4F1EA 100%);
+        background-attachment: fixed;
       }
 
-      /* Sidebar */
+      /* Frosted Royal Glass Sidebar */
       section[data-testid="stSidebar"] {
-        background-color: #1E1B4B;
+        background: linear-gradient(180deg, rgba(30, 27, 75, 0.86) 0%, rgba(24, 21, 62, 0.92) 100%) !important;
+        backdrop-filter: blur(28px) saturate(180%) !important;
+        -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+        border-right: 1px solid rgba(255, 255, 255, 0.16) !important;
+        box-shadow: inset -1px 0 0 rgba(197, 155, 39, 0.25);
         color: #FAF8F5;
       }
       section[data-testid="stSidebar"] * {
-        color: #F3F0E6 !important;
+        color: #F6F3EA !important;
       }
       section[data-testid="stSidebar"] .stAlert {
-        background-color: rgba(255, 255, 255, 0.08) !important;
-        border: 1px solid rgba(197, 155, 39, 0.35) !important;
+        background: rgba(255, 255, 255, 0.09) !important;
+        backdrop-filter: blur(14px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.18) !important;
+        border-radius: 16px !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
       }
 
-      /* Primary Buttons */
+      /* Liquid Glass Inputs & Textareas */
+      .stTextInput > div > div,
+      .stTextArea > div > div,
+      .stSelectbox > div > div,
+      .stNumberInput > div > div,
+      .stMultiSelect > div > div {
+        background: rgba(255, 255, 255, 0.58) !important;
+        backdrop-filter: blur(18px) saturate(160%) !important;
+        -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+        border: 1px solid rgba(255, 255, 255, 0.72) !important;
+        border-radius: 16px !important;
+        box-shadow:
+          inset 0 1px 1px rgba(255, 255, 255, 0.85),
+          0 4px 16px rgba(30, 27, 75, 0.05) !important;
+      }
+      .stTextInput > div > div:focus-within,
+      .stTextArea > div > div:focus-within {
+        border-color: rgba(197, 155, 39, 0.85) !important;
+        box-shadow:
+          inset 0 1px 1px rgba(255, 255, 255, 0.9),
+          0 0 0 3px rgba(197, 155, 39, 0.18) !important;
+      }
+
+      /* Liquid Glass Primary Pill Buttons */
       .stButton > button[kind="primary"],
       div[data-testid="stFormSubmitButton"] > button {
-        background: linear-gradient(135deg, #1E1B4B 0%, #312E81 100%) !important;
+        background: linear-gradient(135deg, rgba(30, 27, 75, 0.90) 0%, rgba(49, 46, 129, 0.86) 100%) !important;
+        backdrop-filter: blur(18px) saturate(180%) !important;
         color: #FAF8F5 !important;
-        border: 1px solid #C59B27 !important;
-        border-radius: 10px !important;
+        border: 1px solid rgba(230, 193, 90, 0.65) !important;
+        border-radius: 999px !important;
         font-weight: 600 !important;
-        padding: 0.6rem 1.25rem !important;
-        transition: all 0.2s ease !important;
+        padding: 0.65rem 1.5rem !important;
+        box-shadow:
+          inset 0 1px 1px rgba(255, 255, 255, 0.35),
+          0 10px 24px rgba(30, 27, 75, 0.22) !important;
+        transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1) !important;
       }
       .stButton > button[kind="primary"]:hover,
       div[data-testid="stFormSubmitButton"] > button:hover {
-        box-shadow: 0 6px 18px rgba(30, 27, 75, 0.22) !important;
+        transform: translateY(-2px) scale(1.01);
+        box-shadow:
+          inset 0 1px 2px rgba(255, 255, 255, 0.45),
+          0 14px 30px rgba(30, 27, 75, 0.28) !important;
+      }
+
+      /* Liquid Glass Secondary Pill Buttons */
+      .stButton > button,
+      .stLinkButton > a {
+        background: rgba(255, 255, 255, 0.56) !important;
+        backdrop-filter: blur(16px) saturate(180%) !important;
+        -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
+        border: 1px solid rgba(255, 255, 255, 0.78) !important;
+        border-radius: 999px !important;
+        color: #1E1B4B !important;
+        font-weight: 600 !important;
+        box-shadow:
+          inset 0 1px 1px rgba(255, 255, 255, 0.9),
+          0 4px 14px rgba(30, 27, 75, 0.06) !important;
+        transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1) !important;
+      }
+      .stButton > button:hover,
+      .stLinkButton > a:hover {
+        background: rgba(254, 249, 231, 0.78) !important;
+        border-color: rgba(197, 155, 39, 0.6) !important;
         transform: translateY(-1px);
       }
 
-      /* Secondary Buttons */
-      .stButton > button {
-        border-radius: 10px !important;
-        border: 1px solid #D6CFC2 !important;
-        color: #1E1B4B !important;
-        background: #FFFFFF !important;
-        font-weight: 600 !important;
-      }
-      .stButton > button:hover {
-        border-color: #C59B27 !important;
-        background: #FEF9E7 !important;
-      }
-
-      /* Tabs */
+      /* Floating Segmented Liquid Glass Tabs */
       .stTabs [data-baseweb="tab-list"] {
-        gap: 8px;
-        border-bottom: 1px solid #E6E0D4;
+        background: rgba(255, 255, 255, 0.45);
+        backdrop-filter: blur(20px) saturate(180%);
+        border: 1px solid rgba(255, 255, 255, 0.7);
+        border-radius: 999px;
+        padding: 5px;
+        gap: 6px;
+        width: fit-content;
+        box-shadow:
+          inset 0 1px 1px rgba(255, 255, 255, 0.85),
+          0 6px 20px rgba(30, 27, 75, 0.05);
       }
       .stTabs [data-baseweb="tab"] {
         background-color: transparent;
-        border-radius: 8px 8px 0 0;
-        padding: 10px 18px;
+        border-radius: 999px !important;
+        padding: 8px 20px;
         font-weight: 600;
-        color: #6E6B8A;
+        color: #5C587A;
+        border: none !important;
       }
       .stTabs [aria-selected="true"] {
-        color: #1E1B4B !important;
-        border-bottom: 3px solid #C59B27 !important;
-        background-color: rgba(197, 155, 39, 0.08) !important;
+        color: #FAF8F5 !important;
+        background: linear-gradient(135deg, rgba(30, 27, 75, 0.92), rgba(49, 46, 129, 0.88)) !important;
+        box-shadow:
+          inset 0 1px 1px rgba(255, 255, 255, 0.3),
+          0 4px 12px rgba(30, 27, 75, 0.2) !important;
+      }
+      .stTabs [data-baseweb="tab-highlight"] {
+        display: none;
       }
 
-      /* Hero Header */
+      /* Royal Liquid Glass Hero */
       .royal-hero {
-        background: linear-gradient(135deg, #1E1B4B 0%, #2A2563 100%);
-        border: 1px solid #C59B27;
-        border-radius: 16px;
-        padding: 28px 32px;
-        margin-bottom: 22px;
-        box-shadow: 0 12px 30px rgba(30, 27, 75, 0.12);
+        position: relative;
+        background: linear-gradient(135deg, rgba(30, 27, 75, 0.88) 0%, rgba(49, 46, 129, 0.80) 100%);
+        backdrop-filter: blur(28px) saturate(190%);
+        -webkit-backdrop-filter: blur(28px) saturate(190%);
+        border: 1px solid rgba(230, 193, 90, 0.48);
+        border-radius: 26px;
+        padding: 30px 34px;
+        margin-bottom: 24px;
+        box-shadow:
+          inset 0 1px 2px rgba(255, 255, 255, 0.35),
+          0 20px 44px rgba(30, 27, 75, 0.16);
       }
       .royal-kicker {
-        font-size: 0.78rem;
+        font-size: 0.76rem;
         font-weight: 700;
         letter-spacing: 0.12em;
         text-transform: uppercase;
-        color: #E6C15A;
+        color: #F0D27A;
         margin-bottom: 8px;
       }
       .royal-title {
         font-family: 'Cormorant Garamond', Georgia, serif;
-        font-size: 2.35rem;
+        font-size: 2.4rem;
         font-weight: 700;
-        line-height: 1.15;
+        line-height: 1.14;
         color: #FAF8F5;
         margin: 0 0 10px 0;
       }
       .royal-sub {
         font-size: 1rem;
-        color: #DDD9CE;
+        color: rgba(247, 244, 238, 0.88);
         line-height: 1.55;
         margin: 0;
         max-width: 760px;
       }
 
-      /* Opportunity Cards */
+      /* Liquid Glass Opportunity Cards */
       .royal-card {
-        background: #FFFFFF;
-        border: 1px solid #E6E0D4;
-        border-radius: 14px;
-        padding: 22px 24px;
-        margin-bottom: 12px;
-        box-shadow: 0 4px 14px rgba(30, 27, 75, 0.04);
+        background: rgba(255, 255, 255, 0.56);
+        backdrop-filter: blur(24px) saturate(180%);
+        -webkit-backdrop-filter: blur(24px) saturate(180%);
+        border: 1px solid rgba(255, 255, 255, 0.78);
+        border-radius: 24px;
+        padding: 22px 26px;
+        margin-bottom: 14px;
+        box-shadow:
+          inset 0 1px 1.5px rgba(255, 255, 255, 0.92),
+          0 10px 30px rgba(30, 27, 75, 0.06);
+        transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
       }
       .royal-card:hover {
-        border-color: #C59B27;
+        background: rgba(255, 255, 255, 0.70);
+        border-color: rgba(197, 155, 39, 0.55);
+        transform: translateY(-2px);
       }
+
+      /* Specular Glass Pills */
       .royal-pill {
         display: inline-block;
-        background: #FEF9E7;
+        background: rgba(254, 249, 231, 0.78);
+        backdrop-filter: blur(10px);
         color: #8A6914;
-        border: 1px solid #E6C15A;
+        border: 1px solid rgba(230, 193, 90, 0.75);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
         font-weight: 700;
         font-size: 0.78rem;
-        padding: 4px 12px;
+        padding: 4px 13px;
         border-radius: 999px;
       }
       .royal-pill-go {
         display: inline-block;
-        background: #ECFDF5;
+        background: rgba(236, 253, 245, 0.82);
+        backdrop-filter: blur(10px);
         color: #166534;
-        border: 1px solid #86EFAC;
+        border: 1px solid rgba(134, 239, 172, 0.8);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
         font-weight: 700;
         font-size: 0.78rem;
-        padding: 4px 12px;
+        padding: 4px 13px;
         border-radius: 999px;
       }
       .royal-pill-warn {
         display: inline-block;
-        background: #FEF3C7;
+        background: rgba(254, 243, 199, 0.82);
+        backdrop-filter: blur(10px);
         color: #92400E;
-        border: 1px solid #FCD34D;
+        border: 1px solid rgba(252, 211, 77, 0.8);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
         font-weight: 700;
         font-size: 0.78rem;
-        padding: 4px 12px;
+        padding: 4px 13px;
         border-radius: 999px;
       }
       .royal-meta {
@@ -189,22 +273,31 @@ st.markdown(
         color: #5C587A;
         margin: 6px 0 10px 0;
       }
+
+      /* Liquid Glass Executive Brief Panel */
       .royal-brief-box {
-        background: #FAF8F5;
-        border: 1px solid #E6E0D4;
+        background: rgba(255, 255, 255, 0.64);
+        backdrop-filter: blur(26px) saturate(185%);
+        -webkit-backdrop-filter: blur(26px) saturate(185%);
+        border: 1px solid rgba(255, 255, 255, 0.82);
         border-left: 4px solid #C59B27;
-        border-radius: 10px;
-        padding: 18px 20px;
-        margin: 8px 0 16px 0;
+        border-radius: 22px;
+        padding: 20px 24px;
+        margin: 10px 0 18px 0;
+        box-shadow:
+          inset 0 1px 1.5px rgba(255, 255, 255, 0.95),
+          0 12px 32px rgba(30, 27, 75, 0.08);
       }
       .royal-win-theme {
-        background: #FFFFFF;
-        border: 1px dashed #C59B27;
-        border-radius: 8px;
-        padding: 10px 14px;
+        background: rgba(254, 249, 231, 0.58);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(197, 155, 39, 0.35);
+        border-radius: 14px;
+        padding: 11px 15px;
         margin: 10px 0 14px 0;
         color: #1E1B4B;
         font-size: 0.92rem;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
       }
     </style>
     """,
