@@ -27,7 +27,7 @@ from supabase import Client, create_client
 
 from embedder import cosine_similarity, get_embedder
 from llm_drafter import BidBrief, generate_bid_brief
-from scraper import TenderNotice, collect_tenders
+from scraper import TenderNotice, collect_tenders, format_inr
 
 load_dotenv()
 
@@ -119,11 +119,7 @@ def render_digest_html(
             if brief.go_no_go == "CONDITIONAL_GO"
             else "#64748B"
         )
-        budget_str = (
-            f"${float(tender['budget_usd']):,.0f}"
-            if tender.get("budget_usd")
-            else "Undisclosed"
-        )
+        budget_str = format_inr(tender.get("budget_inr"), tender.get("budget_usd"))
         reasons_li = "".join(
             f"<li style='margin-bottom:4px;'>{html.escape(r)}</li>"
             for r in brief.alignment_reasons[:4]
@@ -272,7 +268,7 @@ def run_pipeline(demo: bool = False, dry_run: bool = False, limit: int | None = 
     if not dry_run:
         rows = []
         for tender, vec in zip(tenders, doc_vectors):
-            row = tender.model_dump()
+            row = tender.model_dump(exclude={"budget_inr"})
             row["embedding"] = vec
             rows.append(row)
         resp = sb.table("tenders").upsert(rows, on_conflict="external_id").execute()

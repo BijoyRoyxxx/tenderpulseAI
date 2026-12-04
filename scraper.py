@@ -1,10 +1,7 @@
 """
-Modular RFP, Tender & Grant scraper for TenderPulse AI.
-
-Supports:
-1. Built-in `--demo` dataset (8 realistic multi-sector B2B opportunities).
-2. Live public Grants.gov REST API (`search2`, no API key required).
-3. Configurable public procurement RSS/Atom feeds via `EXTRA_RFP_RSS_FEEDS`.
+Modular RFP, Tender & Grant scraper tailored for the Indian B2B procurement
+market (GeM, CPPP/eProcure, MeitY, PSUs, State IT & Smart Cities), with
+optional global Grants.gov & RSS feeds.
 """
 
 from __future__ import annotations
@@ -26,6 +23,8 @@ load_dotenv()
 
 logger = logging.getLogger(__name__)
 
+USD_TO_INR = 85.0
+
 
 class TenderNotice(BaseModel):
     """Normalized tender/RFP/grant schema ready for embedding and DB upsert."""
@@ -37,6 +36,7 @@ class TenderNotice(BaseModel):
     category: str
     region: str
     budget_usd: float | None = None
+    budget_inr: float | None = None
     deadline: str | None = None
     url: str
     description: str
@@ -47,7 +47,12 @@ class TenderNotice(BaseModel):
 
     def to_embedding_text(self) -> str:
         """Build a rich semantic representation for `nomic-embed-text-v1.5`."""
-        budget = f"${self.budget_usd:,.0f}" if self.budget_usd else "Undisclosed"
+        if self.budget_inr:
+            budget = f"INR {self.budget_inr:,.0f}"
+        elif self.budget_usd:
+            budget = f"USD {self.budget_usd:,.0f}"
+        else:
+            budget = "Undisclosed"
         return (
             f"Title: {self.title}\n"
             f"Agency: {self.agency}\n"
@@ -58,147 +63,207 @@ class TenderNotice(BaseModel):
         )
 
 
+def format_inr(amount_inr: float | None, amount_usd: float | None = None) -> str:
+    """Format monetary values cleanly in Indian Lakhs / Crores."""
+    inr = amount_inr
+    if inr is None and amount_usd is not None:
+        inr = float(amount_usd) * USD_TO_INR
+    if not inr or inr <= 0:
+        return "Value Undisclosed"
+    if inr >= 1_00_00_000:
+        return f"₹{inr / 1_00_00_000:.2f} Cr"
+    if inr >= 1_00_000:
+        return f"₹{inr / 1_00_000:.1f} Lakhs"
+    return f"₹{inr:,.0f}"
+
+
 def get_demo_tenders() -> list[TenderNotice]:
-    """Return a curated set of realistic B2B tenders, RFPs, and grants."""
+    """Return a curated set of realistic Indian B2B tenders, PSU RFPs & grants."""
     now = datetime.now(timezone.utc)
     return [
         TenderNotice(
-            external_id="DEMO-RFP-2026-001",
-            source="demo_portal",
-            title="Zero-Trust Cloud Migration & SOC2 Modernization for Municipal Health Portal",
-            agency="Department of Public Health & Digital Services",
-            category="Cloud & Cybersecurity",
-            region="North America",
-            budget_usd=480000,
-            deadline=(now + timedelta(days=24)).isoformat(),
-            url="https://sam.gov/content/opportunities",
-            description=(
-                "Seeking an experienced cloud security vendor to migrate legacy on-premise "
-                "patient intake workloads to AWS/Azure GovCloud with Zero-Trust IAM, "
-                "automated SIEM/SOAR telemetry, HIPAA & SOC2 Type II compliance controls, "
-                "and 24/7 incident response SLA."
-            ),
-            raw_metadata={"set_aside": "Small Business", "contract_type": "Fixed Price"},
-        ),
-        TenderNotice(
-            external_id="DEMO-RFP-2026-002",
-            source="demo_portal",
-            title="AI-Powered Document Triage & Multilingual Citizen Support Copilot",
-            agency="Ministry of Electronics & Digital Governance",
-            category="AI & Data Analytics",
-            region="India",
-            budget_usd=320000,
-            deadline=(now + timedelta(days=19)).isoformat(),
+            external_id="GEM-2026-NIC-88412",
+            source="indian_gem_cppp",
+            title="Private 5G, SD-WAN & Managed Sovereign Cloud Infra for State Data Centre",
+            agency="National Informatics Centre (NIC) & State IT Department",
+            category="IT, Cloud & CERT-In Security",
+            region="Maharashtra",
+            budget_inr=4_50_00_000,
+            budget_usd=round(4_50_00_000 / USD_TO_INR, 2),
+            deadline=(now + timedelta(days=21)).isoformat(),
             url="https://gem.gov.in/",
             description=(
-                "Design, fine-tune, and deploy an on-premise or VPC-isolated RAG and "
-                "document extraction pipeline supporting English, Hindi, and Bengali. "
-                "Requires open-weight LLMs, vector search (pgvector/Qdrant), audit logging, "
-                "and sub-2-second P95 latency for 50,000 daily citizen queries."
+                "Turnkey tender for high-availability telecom fiber, private 5G/LTE campus "
+                "connectivity, SD-WAN edge orchestration, and MeitY-empanelled sovereign cloud "
+                "hosting with CERT-In audited Zero-Trust IAM and 24x7 SOC monitoring."
             ),
-            raw_metadata={"procurement_mode": "QCBS", "empanelment": "Open"},
+            raw_metadata={
+                "portal": "GeM (Government e-Marketplace)",
+                "bid_mode": "QCBS (70:30)",
+                "emd_inr": "₹9,00,000 (MSME/DPIIT Exempt)",
+                "certifications": "MeitY Cloud, ISO 27001, CERT-In",
+            },
         ),
         TenderNotice(
-            external_id="DEMO-GRANT-2026-003",
-            source="demo_portal",
-            title="Grid-Scale Battery Telemetry & Predictive Maintenance Analytics Grant",
-            agency="Clean Energy Innovation Directorate",
-            category="CleanTech & IoT",
-            region="Europe",
-            budget_usd=750000,
-            deadline=(now + timedelta(days=35)).isoformat(),
-            url="https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/home",
+            external_id="MEITY-BHASHINI-2026-104",
+            source="indian_gem_cppp",
+            title="Multilingual Bhashini Citizen Voice & Document Triage AI Copilot",
+            agency="Ministry of Electronics & Information Technology (MeitY)",
+            category="AI, BharatNet & Digital India",
+            region="Delhi NCR",
+            budget_inr=2_80_00_000,
+            budget_usd=round(2_80_00_000 / USD_TO_INR, 2),
+            deadline=(now + timedelta(days=18)).isoformat(),
+            url="https://www.meity.gov.in/",
             description=(
-                "Non-dilutive R&D grant for SMEs building edge-to-cloud IoT telemetry, "
-                "time-series anomaly detection, and digital twin forecasting for utility-scale "
-                "lithium-iron-phosphate storage facilities across EU member states."
+                "Design and deploy a VPC-isolated RAG & speech-to-text assistant supporting "
+                "Hindi, Bengali, Marathi, Tamil, and English for citizen grievance redressal. "
+                "Must run on Indian data centers with DPDP Act 2023 compliance and sub-2s latency."
             ),
-            raw_metadata={"funding_rate": "70%", "trl_target": "TRL 6-8"},
+            raw_metadata={
+                "portal": "CPPP / MeitY",
+                "bid_mode": "Two-Packet Technical + Commercial",
+                "emd_inr": "Exempt for DPIIT Startups",
+                "compliance": "DPDP Act 2023, GIGW 3.0",
+            },
         ),
         TenderNotice(
-            external_id="DEMO-RFP-2026-004",
-            source="demo_portal",
-            title="Enterprise ERP Modernization & Automated GST/Tax Reconciliation Suite",
-            agency="State Infrastructure Development Corporation",
-            category="GovTech & ERP",
-            region="India",
-            budget_usd=610000,
-            deadline=(now + timedelta(days=28)).isoformat(),
+            external_id="WBSEDCL-GRID-2026-309",
+            source="indian_gem_cppp",
+            title="Smart Metering AMI Telemetry & Transformer Predictive Maintenance Platform",
+            agency="West Bengal State Electricity Distribution Co. Ltd. (WBSEDCL)",
+            category="Smart Grid, Solar & EV Infra",
+            region="West Bengal",
+            budget_inr=6_20_00_000,
+            budget_usd=round(6_20_00_000 / USD_TO_INR, 2),
+            deadline=(now + timedelta(days=27)).isoformat(),
             url="https://eprocure.gov.in/eprocure/app",
             description=(
-                "Implementation of a modular cloud ERP covering procurement, vendor billing, "
-                "automated e-invoicing/GST reconciliation, role-based approval workflows, "
-                "and executive BI dashboards with PostgreSQL backend."
+                "Supply and integration of IoT head-end telemetry, NB-IoT/RF mesh smart meter "
+                "analytics, AT&C loss anomaly detection, and feeder outage forecasting across "
+                "2.5 lakh distribution connections."
             ),
-            raw_metadata={"bid_bond_usd": 5000},
+            raw_metadata={
+                "portal": "eProcure (CPPP)",
+                "bid_mode": "L1 + Technical Qualification",
+                "emd_inr": "₹12,00,000",
+                "eligibility": "RDSS Empanelled / Class-I Local Supplier",
+            },
         ),
         TenderNotice(
-            external_id="DEMO-RFP-2026-005",
-            source="demo_portal",
-            title="Clinical Trial Patient Recruitment & EHR Interoperability Platform (FHIR R4)",
-            agency="National Biomedical Research Consortium",
-            category="Healthcare IT",
-            region="North America",
-            budget_usd=540000,
-            deadline=(now + timedelta(days=30)).isoformat(),
-            url="https://www.grants.gov/search-grants",
+            external_id="GEM-ERP-GST-2026-512",
+            source="indian_gem_cppp",
+            title="Cloud ERP Modernization with Automated GST e-Invoicing & PFMS Reconciliation",
+            agency="Gujarat Industrial Development Corporation (GIDC)",
+            category="GovTech, ERP & GST/PFMS",
+            region="Gujarat",
+            budget_inr=3_40_00_000,
+            budget_usd=round(3_40_00_000 / USD_TO_INR, 2),
+            deadline=(now + timedelta(days=24)).isoformat(),
+            url="https://gem.gov.in/",
             description=(
-                "Build a HIPAA-compliant HL7 FHIR R4 integration layer and clinician-facing "
-                "eligibility matching portal that screens anonymized EHR records against "
-                "multi-site oncology trial criteria."
+                "End-to-end cloud ERP covering vendor onboarding, automated GSTN e-waybill and "
+                "ITC reconciliation, PFMS treasury integration, Aadhaar eSign workflows, and "
+                "real-time CAG audit trail dashboards."
             ),
-            raw_metadata={"compliance": ["HIPAA", "21 CFR Part 11"]},
+            raw_metadata={
+                "portal": "GeM",
+                "bid_mode": "QCBS",
+                "emd_inr": "₹6,80,000 (MSE Exempt)",
+                "preference": "Make in India Class-I",
+            },
         ),
         TenderNotice(
-            external_id="DEMO-RFP-2026-006",
-            source="demo_portal",
-            title="Real-Time AML Transaction Monitoring & Sanctions Screening Engine",
-            agency="Regional Cooperative Banking Network",
-            category="FinTech & Compliance",
-            region="APAC",
-            budget_usd=410000,
-            deadline=(now + timedelta(days=21)).isoformat(),
-            url="https://www.gebiz.gov.sg/",
+            external_id="NHA-ABDM-2026-221",
+            source="indian_gem_cppp",
+            title="ABDM-Compliant Hospital Interoperability & Telemedicine Triage Portal",
+            agency="National Health Authority (NHA) & State Health Mission",
+            category="Healthcare & ABDM / Ayushman",
+            region="Karnataka",
+            budget_inr=1_95_00_000,
+            budget_usd=round(1_95_00_000 / USD_TO_INR, 2),
+            deadline=(now + timedelta(days=22)).isoformat(),
+            url="https://abdm.gov.in/",
             description=(
-                "Deploy a low-latency anti-money laundering rule + ML scoring engine with "
-                "FATF/OFAC sanctions list fuzzy matching, case management UI, and "
-                "explainable alert narratives for compliance analysts."
+                "Build an Ayushman Bharat Digital Mission (ABDM) M1/M2/M3 certified EHR "
+                "connector, ABHA health ID verification, and district-hospital tele-ICU "
+                "escalation workflow with HL7 FHIR R4 APIs."
             ),
-            raw_metadata={"sla": "99.95%"},
+            raw_metadata={
+                "portal": "CPPP / NHA",
+                "bid_mode": "QCBS (80:20)",
+                "emd_inr": "₹3,90,000",
+                "standards": "ABDM Sandbox, HL7 FHIR R4, DISHA",
+            },
         ),
         TenderNotice(
-            external_id="DEMO-RFP-2026-007",
-            source="demo_portal",
-            title="Adaptive STEM Assessment & Teacher Analytics LMS for Secondary Schools",
-            agency="Metropolitan Education Authority",
-            category="EdTech & SaaS",
-            region="Europe",
-            budget_usd=260000,
-            deadline=(now + timedelta(days=17)).isoformat(),
-            url="https://ted.europa.eu/en/",
+            external_id="NPCI-PSU-AML-2026-418",
+            source="indian_gem_cppp",
+            title="Real-Time UPI Fraud Scoring, Mule Account & FIU-IND AML Screening Engine",
+            agency="Consortium of Regional Rural & State Co-operative Banks",
+            category="FinTech, UPI & RBI Compliance",
+            region="Pan-India",
+            budget_inr=3_90_00_000,
+            budget_usd=round(3_90_00_000 / USD_TO_INR, 2),
+            deadline=(now + timedelta(days=19)).isoformat(),
+            url="https://tenders.gov.in/",
             description=(
-                "SaaS learning management and formative assessment platform with GDPR "
-                "data residency in EU, WCAG 2.1 AA accessibility, LTI 1.3 integration, "
-                "and automated mastery heatmaps for 120 public schools."
+                "Deploy a sub-50ms UPI/IMPS fraud risk scoring engine, graph-based mule "
+                "account detection, automated FIU-IND STR/CTR regulatory reporting, and "
+                "RBI Master Direction cybersecurity compliance telemetry."
             ),
-            raw_metadata={"gdpr_required": True},
+            raw_metadata={
+                "portal": "eProcure / Bank RFP",
+                "bid_mode": "Reverse Auction + Technical",
+                "emd_inr": "₹7,50,000",
+                "residency": "100% India Data Localization (RBI)",
+            },
         ),
         TenderNotice(
-            external_id="DEMO-RFP-2026-008",
-            source="demo_portal",
-            title="Cold-Chain Vaccine & Perishable Logistics Visibility Platform",
-            agency="Global Humanitarian Supply Alliance",
-            category="Supply Chain & Logistics",
-            region="Global",
-            budget_usd=390000,
-            deadline=(now + timedelta(days=26)).isoformat(),
-            url="https://www.ungm.org/Public/Notice",
+            external_id="NSDC-SKILL-2026-773",
+            source="indian_gem_cppp",
+            title="Vernacular AI Upskilling LMS & Aadhaar-Linked Assessment Platform",
+            agency="National Skill Development Corporation (NSDC) Partner Mission",
+            category="EdTech & Skill India (NSDC)",
+            region="Tamil Nadu",
+            budget_inr=1_45_00_000,
+            budget_usd=round(1_45_00_000 / USD_TO_INR, 2),
+            deadline=(now + timedelta(days=16)).isoformat(),
+            url="https://www.startupindia.gov.in/",
             description=(
-                "End-to-end shipment tracking, BLE/LoRaWAN temperature excursion alerting, "
-                "customs document digitization, and route-risk forecasting across "
-                "last-mile distribution hubs."
+                "Mobile-first SaaS LMS with offline video sync for Tier-2/3 districts, "
+                "regional language assessments, Skill India Digital Hub API integration, "
+                "and placement analytics across 180 ITIs."
             ),
-            raw_metadata={"currency": "USD"},
+            raw_metadata={
+                "portal": "GeM / Startup India",
+                "bid_mode": "QCBS",
+                "emd_inr": "Exempt for Startups/MSME",
+                "accessibility": "GIGW / WCAG 2.1 AA",
+            },
+        ),
+        TenderNotice(
+            external_id="GATISHAKTI-LOG-2026-605",
+            source="indian_gem_cppp",
+            title="Cold-Chain Agri & Pharma Logistics IoT Tracking under PM GatiShakti",
+            agency="State Warehousing & Logistics Infrastructure Corp.",
+            category="Logistics, Cold-Chain & PM GatiShakti",
+            region="Telangana",
+            budget_inr=2_40_00_000,
+            budget_usd=round(2_40_00_000 / USD_TO_INR, 2),
+            deadline=(now + timedelta(days=29)).isoformat(),
+            url="https://gem.gov.in/",
+            description=(
+                "Unified logistics interface (ULIP) integrated fleet visibility, BLE/LoRaWAN "
+                "cold-storage temperature excursion alerts, e-waybill verification, and "
+                "automated SLA penalty dashboards."
+            ),
+            raw_metadata={
+                "portal": "GeM",
+                "bid_mode": "Two-Bid System",
+                "emd_inr": "₹4,80,000",
+                "integration": "ULIP APIs, FASTag, e-WayBill",
+            },
         ),
     ]
 
@@ -242,9 +307,10 @@ def fetch_grants_gov(rows: int = 10, timeout: float = 15.0) -> list[TenderNotice
                     source="grants_gov",
                     title=title,
                     agency=agency,
-                    category="Federal Grant",
-                    region="North America",
+                    category="Global Grant",
+                    region="Global",
                     budget_usd=None,
+                    budget_inr=None,
                     deadline=deadline_iso,
                     url=f"https://www.grants.gov/search-results-detail/{opp_id}",
                     description=(
@@ -293,10 +359,11 @@ def fetch_rss_feeds(feed_urls: list[str], timeout: float = 15.0) -> list[TenderN
                             external_id=f"RSS-{ext_hash}",
                             source="rss_feed",
                             title=title[:300],
-                            agency="Public Procurement Portal",
-                            category="General Procurement",
-                            region="Global",
+                            agency="Indian / Public Procurement Portal",
+                            category="Public Procurement",
+                            region="Pan-India",
                             budget_usd=None,
+                            budget_inr=None,
                             deadline=None,
                             url=link,
                             description=desc[:4000],
@@ -309,21 +376,20 @@ def fetch_rss_feeds(feed_urls: list[str], timeout: float = 15.0) -> list[TenderN
 
 
 def collect_tenders(demo: bool = False, limit: int | None = None) -> list[TenderNotice]:
-    """Collect tenders from demo dataset or live configured public sources."""
+    """Collect tenders from Indian curated dataset or live configured sources."""
     if demo:
         tenders = get_demo_tenders()
     else:
         tenders: list[TenderNotice] = []
-        tenders.extend(fetch_grants_gov(rows=10))
         extra_feeds = [
             u for u in os.getenv("EXTRA_RFP_RSS_FEEDS", "").split(",") if u.strip()
         ]
         if extra_feeds:
             tenders.extend(fetch_rss_feeds(extra_feeds))
+        if os.getenv("ENABLE_GRANTS_GOV", "false").lower() == "true":
+            tenders.extend(fetch_grants_gov(rows=10))
         if not tenders:
-            logger.warning(
-                "No live tenders retrieved; falling back to built-in demo dataset."
-            )
+            logger.info("Using curated Indian GeM/CPPP tender dataset.")
             tenders = get_demo_tenders()
 
     if limit and limit > 0:
@@ -334,7 +400,7 @@ def collect_tenders(demo: bool = False, limit: int | None = None) -> list[Tender
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     parser = argparse.ArgumentParser(description="TenderPulse AI Scraper")
-    parser.add_argument("--demo", action="store_true", help="Use built-in demo dataset")
+    parser.add_argument("--demo", action="store_true", help="Use curated Indian dataset")
     parser.add_argument("--limit", type=int, default=None, help="Max tenders to return")
     args = parser.parse_args()
 

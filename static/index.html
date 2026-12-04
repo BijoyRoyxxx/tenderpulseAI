@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TenderPulse AI India — Royal Liquid Glass Concierge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --royal-indigo: #1E1B4B;
+      --royal-indigo-mid: #312E81;
+      --imperial-gold: #C59B27;
+      --imperial-gold-soft: #F0D27A;
+      --ivory-bg: #F6F3EB;
+      --text-main: #1E1B4B;
+      --text-muted: #57537A;
+      --glass-bg: rgba(255, 255, 255, 0.54);
+      --glass-bg-strong: rgba(255, 255, 255, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.85);
+      --glass-shadow: 0 14px 38px rgba(30, 27, 75, 0.08);
+      --specular: inset 0 1.5px 1.5px rgba(255, 255, 255, 0.95);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Plus Jakarta Sans', sans-serif;
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 14% 12%, rgba(197, 155, 39, 0.24) 0%, transparent 38%),
+        radial-gradient(circle at 86% 18%, rgba(49, 46, 129, 0.20) 0%, transparent 42%),
+        radial-gradient(circle at 74% 84%, rgba(197, 155, 39, 0.16) 0%, transparent 44%),
+        linear-gradient(155deg, #F9F6EE 0%, #ECE7DB 55%, #F5F1E8 100%);
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    /* Ambient floating orbs behind glass for genuine iOS Liquid Glass refraction */
+    .ambient-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(70px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.55;
+    }
+    .orb-1 { width: 340px; height: 340px; background: rgba(197, 155, 39, 0.28); top: -60px; left: 240px; }
+    .orb-2 { width: 420px; height: 420px; background: rgba(49, 46, 129, 0.20); bottom: -100px; right: -80px; }
+
+    .layout {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 290px 1fr;
+      min-height: 100vh;
+    }
+
+    /* Royal Liquid Glass Sidebar */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 28px 22px;
+      background: linear-gradient(180deg, rgba(30, 27, 75, 0.88) 0%, rgba(21, 18, 56, 0.94) 100%);
+      backdrop-filter: blur(34px) saturate(190%);
+      -webkit-backdrop-filter: blur(34px) saturate(190%);
+      border-right: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: inset -1px 0 0 rgba(197, 155, 39, 0.30);
+      color: #FAF8F5;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: #FAF8F5;
+      margin-bottom: 4px;
+    }
+    .brand-tag {
+      font-size: 0.84rem;
+      color: rgba(246, 243, 234, 0.78);
+      margin-bottom: 22px;
+      line-height: 1.45;
+    }
+
+    .glass-pill-status {
+      background: rgba(255, 255, 255, 0.10);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26);
+      border-radius: 18px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .status-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--imperial-gold-soft);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #34D399;
+      box-shadow: 0 0 8px #34D399;
+      display: inline-block;
+    }
+    .dot.gold { background: var(--imperial-gold-soft); box-shadow: 0 0 8px var(--imperial-gold-soft); }
+    .status-val {
+      font-size: 0.90rem;
+      font-weight: 600;
+      color: #FAF8F5;
+      margin-top: 4px;
+    }
+
+    .sidebar-footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      padding-top: 16px;
+      font-size: 0.82rem;
+      color: rgba(246, 243, 234, 0.82);
+      line-height: 1.5;
+    }
+
+    /* Main Content */
+    .main {
+      padding: 28px 36px 48px 36px;
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* Royal Liquid Glass Hero */
+    .hero {
+      background: linear-gradient(135deg, rgba(30, 27, 75, 0.88) 0%, rgba(49, 46, 129, 0.80) 100%);
+      backdrop-filter: blur(30px) saturate(195%);
+      -webkit-backdrop-filter: blur(30px) saturate(195%);
+      border: 1px solid rgba(240, 210, 122, 0.45);
+      border-radius: 28px;
+      padding: 28px 34px;
+      box-shadow: inset 0 1.5px 2px rgba(255, 255, 255, 0.34), 0 22px 48px rgba(30, 27, 75, 0.16);
+      margin-bottom: 22px;
+    }
+    .hero-kicker {
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--imperial-gold-soft);
+      margin-bottom: 8px;
+    }
+    .hero-title {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 2.3rem;
+      font-weight: 700;
+      line-height: 1.14;
+      color: #FAF8F5;
+      margin: 0 0 10px 0;
+    }
+    .hero-sub {
+      font-size: 0.98rem;
+      color: rgba(247, 244, 238, 0.88);
+      line-height: 1.55;
+      margin: 0;
+      max-width: 740px;
+    }
+
+    /* Segmented Liquid Glass Nav */
+    .tabs {
+      display: inline-flex;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.56);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--specular), 0 8px 24px rgba(30, 27, 75, 0.06);
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.90rem;
+      font-weight: 600;
+      padding: 9px 20px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tab-btn:hover { color: var(--royal-indigo); }
+    .tab-btn.active {
+      color: #FAF8F5;
+      background: linear-gradient(135deg, rgba(30, 27, 75, 0.94), rgba(49, 46, 129, 0.90));
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 6px 16px rgba(30, 27, 75, 0.22);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeIn 0.22s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Glass Panel */
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(26px) saturate(185%);
+      -webkit-backdrop-filter: blur(26px) saturate(185%);
+      border: 1px solid var(--glass-border);
+      border-radius: 26px;
+      padding: 24px 26px;
+      box-shadow: var(--specular), var(--glass-shadow);
+      margin-bottom: 20px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 20px;
+    }
+    .grid-even {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--royal-indigo);
+      margin-bottom: 7px;
+    }
+
+    /* Preset Chips */
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .preset-chip {
+      border: 1px solid rgba(197, 155, 39, 0.45);
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(14px);
+      color: var(--royal-indigo);
+      font-family: inherit;
+      font-size: 0.80rem;
+      font-weight: 600;
+      padding: 6px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: var(--specular);
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .preset-chip:hover, .preset-chip.active {
+      background: linear-gradient(135deg, rgba(30, 27, 75, 0.92), rgba(49, 46, 129, 0.88));
+      color: #FAF8F5;
+      border-color: var(--imperial-gold);
+      transform: translateY(-1px);
+    }
+
+    /* Frosted Inputs */
+    input[type="text"],
+    input[type="email"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 0.94rem;
+      color: var(--royal-indigo);
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(18px) saturate(170%);
+      -webkit-backdrop-filter: blur(18px) saturate(170%);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      border-radius: 16px;
+      padding: 11px 14px;
+      box-shadow: var(--specular), 0 4px 14px rgba(30, 27, 75, 0.04);
+      outline: none;
+      transition: all 0.2s ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: rgba(197, 155, 39, 0.85);
+      box-shadow: var(--specular), 0 0 0 3px rgba(197, 155, 39, 0.20);
+    }
+    textarea { resize: vertical; min-height: 126px; line-height: 1.5; }
+
+    /* Range Slider in Royal Indigo & Gold */
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--imperial-gold);
+      cursor: pointer;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      width: 100%;
+      margin-top: 16px;
+      border: 1px solid rgba(240, 210, 122, 0.75);
+      background: linear-gradient(135deg, rgba(30, 27, 75, 0.94) 0%, rgba(49, 46, 129, 0.90) 100%);
+      backdrop-filter: blur(18px);
+      color: #FAF8F5;
+      font-family: inherit;
+      font-size: 0.96rem;
+      font-weight: 600;
+      padding: 13px 22px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: inset 0 1px 1.5px rgba(255, 255, 255, 0.35), 0 12px 26px rgba(30, 27, 75, 0.22);
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.45), 0 16px 34px rgba(30, 27, 75, 0.28);
+    }
+    .btn-primary:disabled { opacity: 0.65; cursor: wait; transform: none; }
+
+    .btn-glass {
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(16px);
+      color: var(--royal-indigo);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: var(--specular), 0 4px 12px rgba(30, 27, 75, 0.06);
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .btn-glass:hover {
+      background: rgba(254, 249, 231, 0.92);
+      border-color: rgba(197, 155, 39, 0.65);
+      transform: translateY(-1px);
+    }
+
+    /* Opportunity Result Cards */
+    .result-card {
+      background: rgba(255, 255, 255, 0.62);
+      backdrop-filter: blur(26px) saturate(185%);
+      -webkit-backdrop-filter: blur(26px) saturate(185%);
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      border-radius: 24px;
+      padding: 22px 26px;
+      margin-bottom: 16px;
+      box-shadow: var(--specular), 0 10px 30px rgba(30, 27, 75, 0.06);
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .result-card:hover {
+      background: rgba(255, 255, 255, 0.76);
+      border-color: rgba(197, 155, 39, 0.55);
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .pill {
+      display: inline-block;
+      padding: 4px 13px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      backdrop-filter: blur(10px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    .pill-gold { background: rgba(254, 249, 231, 0.88); color: #8A6914; border: 1px solid rgba(230, 193, 90, 0.85); }
+    .pill-go { background: rgba(236, 253, 245, 0.88); color: #166534; border: 1px solid rgba(134, 239, 172, 0.85); }
+    .pill-warn { background: rgba(254, 243, 199, 0.88); color: #92400E; border: 1px solid rgba(252, 211, 77, 0.85); }
+
+    .card-title {
+      font-size: 1.16rem;
+      font-weight: 700;
+      color: var(--royal-indigo);
+      margin: 0 0 6px 0;
+    }
+    .card-meta {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+    .card-desc {
+      font-size: 0.93rem;
+      color: #343054;
+      line-height: 1.56;
+      margin: 0 0 14px 0;
+    }
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .sub-box {
+      margin-top: 14px;
+      background: rgba(250, 248, 245, 0.76);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-left: 4px solid var(--imperial-gold);
+      border-radius: 18px;
+      padding: 18px 20px;
+      box-shadow: var(--specular);
+    }
+    .win-angle {
+      background: rgba(254, 249, 231, 0.72);
+      border: 1px solid rgba(197, 155, 39, 0.35);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin: 10px 0 14px 0;
+      font-size: 0.91rem;
+    }
+    .brief-cols {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+    .brief-cols h5 { margin: 0 0 6px 0; font-size: 0.85rem; }
+    .brief-cols ul { margin: 0 0 0 18px; padding: 0; font-size: 0.87rem; color: #343054; }
+    .brief-cols li { margin-bottom: 4px; }
+
+    .toast {
+      margin-top: 12px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 0.90rem;
+      font-weight: 600;
+      background: rgba(236, 253, 245, 0.86);
+      border: 1px solid rgba(134, 239, 172, 0.85);
+      color: #166534;
+    }
+    .toast.err {
+      background: rgba(254, 242, 242, 0.88);
+      border-color: rgba(252, 165, 165, 0.85);
+      color: #991B1B;
+    }
+
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; }
+      .grid-2, .grid-even { grid-template-columns: 1fr; }
+      .main { padding: 20px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-orb orb-1"></div>
+  <div class="ambient-orb orb-2"></div>
+
+  <div class="layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div>
+        <div class="brand">👑 TenderPulse AI</div>
+        <div class="brand-tag">India’s GeM, CPPP &amp; PSU Opportunity Concierge</div>
+
+        <div class="glass-pill-status">
+          <div class="status-label"><span class="dot"></span> Matching Engine</div>
+          <div class="status-val" id="st-embedder">Ready (768-dim Local CPU)</div>
+        </div>
+
+        <div class="glass-pill-status">
+          <div class="status-label"><span class="dot gold" id="dot-db"></span> Tender Index</div>
+          <div class="status-val" id="st-db">Indian GeM &amp; CPPP Live Mode</div>
+        </div>
+
+        <div class="glass-pill-status">
+          <div class="status-label"><span class="dot gold" id="dot-llm"></span> Bid Strategist</div>
+          <div class="status-val" id="st-llm">Instant Guided Briefs</div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <strong>Daily Morning Digest</strong><br />
+        Every morning at <strong>7:00 AM IST</strong>, we scan GeM, CPPP &amp; PSU tenders and deliver Go/No-Go briefs with MSME/EMD notes to your inbox.
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main">
+      <section class="hero">
+        <div class="hero-kicker">TenderPulse AI &bull; Bharat Procurement Intelligence</div>
+        <h1 class="hero-title">Wake up to the exact GeM, PSU &amp; Govt tenders built for your team.</h1>
+        <p class="hero-sub">
+          Describe your company in plain English. We match Indian government, PSU, and enterprise RFPs to your capabilities—complete with ₹ Crore/Lakh budgets, MSME/DPIIT EMD exemption checks, and Go/No-Go briefs.
+        </p>
+      </section>
+
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="matcher">Find Matching Tenders</button>
+        <button class="tab-btn" data-tab="trial">Start 7-Day Free Trial</button>
+        <button class="tab-btn" data-tab="billing">Plan &amp; Billing (₹)</button>
+      </div>
+
+      <!-- TAB 1: MATCHER -->
+      <section id="tab-matcher" class="tab-panel active">
+        <div class="glass-panel">
+          <label class="field-label">Quick-fill an Indian industry preset (or type your own company below):</label>
+          <div class="chip-row" id="preset-chips">
+            <button type="button" class="preset-chip active" data-preset="jio">Jio / Telecom &amp; 5G Cloud</button>
+            <button type="button" class="preset-chip" data-preset="bhashini">Bharat AI &amp; Bhashini</button>
+            <button type="button" class="preset-chip" data-preset="fintech">UPI, AML &amp; RBI RegTech</button>
+            <button type="button" class="preset-chip" data-preset="grid">Smart Metering &amp; Solar Grid</button>
+            <button type="button" class="preset-chip" data-preset="erp">GST, PFMS &amp; GovTech ERP</button>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="profile-input">What does your company do best?</label>
+              <textarea id="profile-input"></textarea>
+            </div>
+            <div>
+              <div style="margin-bottom:12px;">
+                <label class="field-label" for="company-input">Your Company Name</label>
+                <input type="text" id="company-input" value="Jio Enterprise & Digital Solutions" />
+              </div>
+              <div style="margin-bottom:12px;">
+                <label class="field-label" for="source-select">Opportunity Source</label>
+                <select id="source-select">
+                  <option value="indian">Indian GeM, CPPP &amp; PSU Tenders</option>
+                  <option value="grants">Global Grants (Live Grants.gov)</option>
+                </select>
+              </div>
+              <div style="margin-bottom:10px;">
+                <label class="field-label" for="strictness-select">Match Strictness</label>
+                <select id="strictness-select">
+                  <option value="0.35">Broad Discovery</option>
+                  <option value="0.44" selected>Balanced</option>
+                  <option value="0.56">High Precision</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="topk-range">Opportunities to show: <span id="topk-val">4</span></label>
+                <input type="range" id="topk-range" min="1" max="8" value="4" />
+              </div>
+            </div>
+          </div>
+
+          <button id="btn-match" class="btn-primary">Find My Best Opportunities</button>
+        </div>
+
+        <div id="results-meta" style="font-size:0.86rem;color:#57537A;font-weight:600;margin:0 0 12px 6px;"></div>
+        <div id="results-container"></div>
+      </section>
+
+      <!-- TAB 2: 7-DAY FREE TRIAL -->
+      <section id="tab-trial" class="tab-panel">
+        <div class="glass-panel">
+          <h2 style="margin:0 0 6px 0;font-family:'Cormorant Garamond',serif;font-size:1.75rem;">Start your 7-Day Free Trial</h2>
+          <p style="margin:0 0 18px 0;color:#57537A;font-size:0.93rem;">
+            Zero card required. Receive daily 7:00 AM IST GeM &amp; CPPP tender digests matched to your exact capabilities.
+          </p>
+          <div class="grid-even">
+            <div>
+              <label class="field-label" for="ob-company">Company Name *</label>
+              <input type="text" id="ob-company" placeholder="e.g., BharatCloud Systems Pvt Ltd" />
+            </div>
+            <div>
+              <label class="field-label" for="ob-email">Work Email *</label>
+              <input type="email" id="ob-email" placeholder="bids@yourcompany.in" />
+            </div>
+            <div>
+              <label class="field-label" for="ob-region">Primary State / Region</label>
+              <select id="ob-region">
+                <option>Pan-India</option>
+                <option>Delhi NCR</option>
+                <option>Maharashtra</option>
+                <option>Karnataka</option>
+                <option>West Bengal</option>
+                <option>Tamil Nadu</option>
+                <option>Gujarat</option>
+                <option>Telangana</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="ob-budget">Minimum Tender Value (₹ Lakhs)</label>
+              <input type="number" id="ob-budget" value="25" min="0" step="5" />
+            </div>
+          </div>
+          <div style="margin-top:14px;">
+            <label class="field-label" for="ob-profile">Company Capability &amp; Certifications *</label>
+            <textarea id="ob-profile" placeholder="Describe your services, GeM seller profile, MSME Udyam / DPIIT status, ISO/CERT-In certs, and target ministries..."></textarea>
+          </div>
+          <button id="btn-trial" class="btn-primary">Activate 7-Day Free Trial</button>
+          <div id="trial-msg"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: PLAN & BILLING -->
+      <section id="tab-billing" class="tab-panel">
+        <div class="glass-panel">
+          <h2 style="margin:0 0 6px 0;font-family:'Cormorant Garamond',serif;font-size:1.75rem;">Plan &amp; Billing (India)</h2>
+          <p style="margin:0 0 16px 0;color:#57537A;font-size:0.93rem;">
+            TenderPulse Pro — <strong>₹1,999/month</strong> (UPI, RuPay, Cards, NetBanking &amp; GST Invoice).
+          </p>
+          <div class="grid-2" style="align-items:end;">
+            <div>
+              <label class="field-label" for="bill-email">Registered Work Email</label>
+              <input type="email" id="bill-email" placeholder="bids@yourcompany.in" />
+            </div>
+            <div>
+              <button id="btn-check-bill" class="btn-primary" style="margin-top:0;">Check Account Status</button>
+            </div>
+          </div>
+          <div id="bill-status" style="margin-top:16px;"></div>
+
+          <div class="grid-even" style="margin-top:20px;">
+            <a id="link-rzp" href="https://rzp.io/l/tenderpulse-pro" target="_blank" class="btn-primary" style="text-align:center;text-decoration:none;margin-top:0;">
+              Pay ₹1,999/mo via Razorpay (UPI / Cards)
+            </a>
+            <a id="link-stripe" href="https://buy.stripe.com/test_tenderpulse" target="_blank" class="btn-glass" style="justify-content:center;padding:13px 20px;">
+              International Cards (Stripe)
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const PRESETS = {
+      jio: {
+        company: "Jio Enterprise & Digital Solutions",
+        profile: "Turnkey private 5G, enterprise fiber connectivity, SD-WAN edge orchestration, and MeitY-empanelled Indian sovereign cloud infrastructure with CERT-In Zero-Trust security and 24x7 SOC monitoring for PSUs and state governments."
+      },
+      bhashini: {
+        company: "IndusVoice AI Labs Pvt Ltd",
+        profile: "Indian generative AI and Bhashini multilingual RAG platform supporting Hindi, Bengali, Marathi, and Tamil citizen grievance copilots, DPDP Act 2023 compliant Indian data-center deployment, and DPIIT Startup recognized."
+      },
+      fintech: {
+        company: "SetuGuard RegTech India",
+        profile: "Real-time UPI and IMPS fraud scoring, graph-based mule account detection, FIU-IND AML screening, and RBI Master Direction cybersecurity telemetry for scheduled and co-operative banks."
+      },
+      grid: {
+        company: "SuryaGrid IoT Systems",
+        profile: "RDSS-compliant smart metering AMI telemetry, NB-IoT/RF mesh distribution transformer monitoring, AT&C loss analytics, and solar microgrid predictive maintenance for Indian DISCOMs."
+      },
+      erp: {
+        company: "VittaGov ERP Solutions",
+        profile: "Make in India Class-I cloud ERP for PSUs and state corporations with automated GSTN e-invoicing, ITC reconciliation, PFMS treasury integration, Aadhaar eSign, and CAG audit dashboards."
+      }
+    };
+
+    let currentMatches = [];
+
+    function esc(str) {
+      return String(str ?? "").replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+      }[s]));
+    }
+
+    function applyPreset(key) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.getElementById("company-input").value = p.company;
+      document.getElementById("profile-input").value = p.profile;
+      document.querySelectorAll(".preset-chip").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.preset === key);
+      });
+    }
+
+    applyPreset("jio");
+
+    document.querySelectorAll(".preset-chip").forEach(btn => {
+      btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
+    });
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    const topkRange = document.getElementById("topk-range");
+    topkRange.addEventListener("input", () => {
+      document.getElementById("topk-val").textContent = topkRange.value;
+    });
+
+    async function loadStatus() {
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+        if (data.supabase_connected) {
+          document.getElementById("st-db").textContent = "Supabase Connected";
+          document.getElementById("dot-db").classList.remove("gold");
+        }
+        if (data.llm_configured) {
+          document.getElementById("st-llm").textContent = data.llm_model + " Active";
+          document.getElementById("dot-llm").classList.remove("gold");
+        }
+      } catch (_) {}
+    }
+    loadStatus();
+
+    async function runMatch() {
+      const btn = document.getElementById("btn-match");
+      const profile = document.getElementById("profile-input").value.trim();
+      const company = document.getElementById("company-input").value.trim() || "Your Company";
+      const source = document.getElementById("source-select").value;
+      const threshold = parseFloat(document.getElementById("strictness-select").value);
+      const top_k = parseInt(topkRange.value, 10);
+
+      if (!profile) return;
+      btn.disabled = true;
+      btn.textContent = "Matching against tenders...";
+
+      try {
+        const res = await fetch("/api/match", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ company_name: company, profile_text: profile, source_mode: source, threshold, top_k })
+        });
+        const data = await res.json();
+        currentMatches = data.matches || [];
+        document.getElementById("results-meta").textContent =
+          `Showing ${currentMatches.length} matched opportunity(s) from ${data.source_label}`;
+        renderMatches(currentMatches);
+      } catch (err) {
+        document.getElementById("results-container").innerHTML =
+          `<div class="toast err">Could not complete match: ${esc(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Find My Best Opportunities";
+      }
+    }
+
+    function renderMatches(matches) {
+      const container = document.getElementById("results-container");
+      if (!matches.length) {
+        container.innerHTML = `<div class="glass-panel">No tenders cleared that threshold. Switch Match Strictness to <strong>Broad Discovery</strong> and try again.</div>`;
+        return;
+      }
+
+      container.innerHTML = matches.map((m, idx) => {
+        const pct = Math.round((m.similarity || 0) * 100);
+        const deadline = m.deadline ? `Due ${String(m.deadline).slice(0, 10)}` : "Open Deadline";
+        const portalLabel = m.source === "grants_gov" ? "Open Grant on Grants.gov →" : "Visit Official Portal →";
+        return `
+          <article class="result-card">
+            <div class="card-top">
+              <span class="pill pill-gold">${pct}% Capability Fit</span>
+              <span style="font-size:0.82rem;color:#57537A;font-weight:600;">${esc(deadline)}</span>
+            </div>
+            <h3 class="card-title">${esc(m.title)}</h3>
+            <div class="card-meta">
+              <strong>${esc(m.agency)}</strong> &bull; ${esc(m.region)} &bull; ${esc(m.category)} &bull; <strong>${esc(m.budget_display)}</strong>
+            </div>
+            <p class="card-desc">${esc(m.description)}</p>
+            <div class="card-actions">
+              <button type="button" class="btn-glass" onclick="prepareBrief(${idx}, this)">Prepare Executive Brief</button>
+              <button type="button" class="btn-glass" onclick="toggleDossier(${idx})">View Full RFP Dossier</button>
+              <a class="btn-glass" href="${esc(m.url)}" target="_blank" rel="noopener">${portalLabel}</a>
+            </div>
+            <div id="dossier-${idx}" style="display:none;"></div>
+            <div id="brief-${idx}" style="display:none;"></div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    window.toggleDossier = function(idx) {
+      const el = document.getElementById(`dossier-${idx}`);
+      if (el.style.display === "block") {
+        el.style.display = "none";
+        return;
+      }
+      const m = currentMatches[idx];
+      const meta = m.raw_metadata || {};
+      const chips = Object.entries(meta).map(([k, v]) =>
+        `<span class="pill pill-gold" style="margin:0 6px 6px 0;font-weight:600;">${esc(k.replaceAll("_", " "))}: ${esc(v)}</span>`
+      ).join("");
+
+      el.innerHTML = `
+        <div class="sub-box" style="border-left-color:#1E1B4B;">
+          <div style="font-size:0.76rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#8A6914;margin-bottom:6px;">
+            Official Opportunity Dossier &bull; Ref ${esc(m.external_id)}
+          </div>
+          <div style="font-size:0.9rem;color:#57537A;margin-bottom:8px;">
+            <strong>Authority:</strong> ${esc(m.agency)} &nbsp;|&nbsp; <strong>Value:</strong> ${esc(m.budget_display)}
+          </div>
+          <p style="margin:0 0 10px 0;font-size:0.92rem;line-height:1.55;">${esc(m.description)}</p>
+          <div>${chips}</div>
+        </div>
+      `;
+      el.style.display = "block";
+    };
+
+    window.prepareBrief = async function(idx, btn) {
+      const el = document.getElementById(`brief-${idx}`);
+      const m = currentMatches[idx];
+      btn.disabled = true;
+      btn.textContent = "Drafting Brief...";
+
+      try {
+        const res = await fetch("/api/brief", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            company_name: document.getElementById("company-input").value.trim() || "Your Company",
+            capability_profile: document.getElementById("profile-input").value.trim(),
+            tender: m,
+            similarity_score: m.similarity || 0.6
+          })
+        });
+        const b = await res.json();
+        const badgeCls = b.go_no_go === "GO" ? "pill-go" : b.go_no_go === "CONDITIONAL_GO" ? "pill-warn" : "pill-gold";
+        const label = b.go_no_go === "GO" ? "Strong Go" : b.go_no_go === "CONDITIONAL_GO" ? "Worth Exploring" : "Likely Pass";
+
+        el.innerHTML = `
+          <div class="sub-box">
+            <div class="card-top">
+              <span class="pill ${badgeCls}">${label} &bull; Fit Score ${b.fit_score}/100</span>
+              <span style="font-size:0.84rem;color:#57537A;font-weight:600;">Estimated Prep Time: ~${b.estimated_effort_hours} hours</span>
+            </div>
+            <p style="margin:0 0 10px 0;font-size:0.94rem;line-height:1.55;">${esc(b.executive_summary)}</p>
+            <div class="win-angle"><strong style="color:#8A6914;">Recommended Winning Angle:</strong> ${esc(b.recommended_win_theme)}</div>
+            <div class="brief-cols">
+              <div>
+                <h5>Why Your Team Fits</h5>
+                <ul>${(b.alignment_reasons || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+              </div>
+              <div>
+                <h5 style="color:#92400E;">Watch-Outs &amp; EMD Checks</h5>
+                <ul>${(b.risk_flags || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+              </div>
+              <div>
+                <h5 style="color:#166534;">Your Next Steps</h5>
+                <ul>${(b.action_checklist || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+              </div>
+            </div>
+          </div>
+        `;
+        el.style.display = "block";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Prepare Executive Brief";
+      }
+    };
+
+    document.getElementById("btn-match").addEventListener("click", runMatch);
+
+    document.getElementById("btn-trial").addEventListener("click", async () => {
+      const msg = document.getElementById("trial-msg");
+      const payload = {
+        company_name: document.getElementById("ob-company").value.trim(),
+        email: document.getElementById("ob-email").value.trim(),
+        region: document.getElementById("ob-region").value,
+        min_budget_lakhs: parseFloat(document.getElementById("ob-budget").value || "0"),
+        capability_profile: document.getElementById("ob-profile").value.trim()
+      };
+      const res = await fetch("/api/trial", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      msg.innerHTML = `<div class="toast ${res.ok ? "" : "err"}">${esc(data.message || data.detail)}</div>`;
+    });
+
+    document.getElementById("btn-check-bill").addEventListener("click", async () => {
+      const email = document.getElementById("bill-email").value.trim();
+      const box = document.getElementById("bill-status");
+      if (!email) {
+        box.innerHTML = `<div class="toast err">Please enter your work email.</div>`;
+        return;
+      }
+      const res = await fetch(`/api/billing/status?email=${encodeURIComponent(email)}`);
+      const data = await res.json();
+      if (data.razorpay_url) document.getElementById("link-rzp").href = data.razorpay_url;
+      if (data.stripe_url) document.getElementById("link-stripe").href = data.stripe_url;
+      box.innerHTML = `<div class="toast">${esc(data.message)}</div>`;
+    });
+
+    // Run initial instant match on load so the screen immediately feels alive
+    runMatch();
+  </script>
+</body>
+</html>

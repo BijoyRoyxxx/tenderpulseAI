@@ -1,8 +1,8 @@
 """
 Lightweight FastAPI webhook listener for Razorpay & Stripe subscription events.
 
-Verifies HMAC-SHA256 webhook signatures and updates `public.subscribers`
-in Supabase (`active`, `past_due`, `canceled`).
+Exposes `router` (included in `app.py`) and a standalone `app` instance
+for dedicated webhook deployments.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ import os
 from typing import Any
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi import APIRouter, FastAPI, Header, HTTPException, Request
 from supabase import Client, create_client
 
 load_dotenv()
@@ -23,6 +23,7 @@ load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
 logger = logging.getLogger("tenderpulse.webhook")
 
+router = APIRouter()
 app = FastAPI(title="TenderPulse AI Billing Webhooks", version="1.0.0")
 
 
@@ -79,12 +80,12 @@ def _update_subscriber_billing(
     logger.info("Updated %s -> status=%s (%s)", email, status, provider)
 
 
-@app.get("/health")
+@router.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok", "service": "tenderpulse-webhooks"}
 
 
-@app.post("/webhooks/razorpay")
+@router.post("/webhooks/razorpay")
 async def razorpay_webhook(
     request: Request,
     x_razorpay_signature: str = Header(default=""),
@@ -114,7 +115,7 @@ async def razorpay_webhook(
     return {"status": "processed", "event": event}
 
 
-@app.post("/webhooks/stripe")
+@router.post("/webhooks/stripe")
 async def stripe_webhook(
     request: Request,
     stripe_signature: str = Header(default=""),
@@ -144,6 +145,9 @@ async def stripe_webhook(
         _update_subscriber_billing(email, "canceled", "stripe", cust_id, sub_id)
 
     return {"status": "processed", "event": event_type}
+
+
+app.include_router(router)
 
 
 if __name__ == "__main__":

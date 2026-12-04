@@ -10,7 +10,7 @@
 2. **Bid Drafting Engine (`llm_drafter.py`)**: Calls any OpenAI-compatible endpoint (`Qwen/Qwen3-4B` via Hugging Face Inference Providers, Groq, or local Ollama `qwen3:4b`) to generate validated JSON `BidBrief` objects (with deterministic fallback if unconfigured).
 3. **Modular Scraper (`scraper.py`)**: Includes a built-in `--demo` dataset (8 realistic multi-sector RFPs/grants), live Grants.gov v1 API integration, and configurable `EXTRA_RFP_RSS_FEEDS`.
 4. **Daily Pipeline (`pipeline.py`)**: Expires lapsed 7-day trials, deduplicates & embeds new tenders, matches active/trialing subscribers via Supabase `pgvector` RPC, drafts AI bid briefs, and sends HTML digest emails via Resend.
-5. **B2B SaaS Portal (`app.py`)**: Streamlit UI with Live Semantic Matcher, 7-Day Free Trial Onboarding, and Billing Portal.
+5. **High-Speed FastAPI + iOS Liquid Glass Portal (`app.py` + `static/index.html`)**: Instant zero-reload UI tailored for Indian GeM, CPPP & PSU tenders (`₹ Lakhs/Crores`, MSME/DPIIT EMD checks, 7-Day Free Trial, Razorpay UPI/Cards billing).
 6. **Payment Webhooks (`webhook_server.py`)**: FastAPI listener verifying Razorpay & Stripe HMAC-SHA256 signatures and updating `public.subscribers` in Supabase.
 
 ---
@@ -27,9 +27,9 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-### Run the Streamlit App (Works Immediately in Demo Mode)
+### Run the TenderPulse AI Web App (FastAPI + Liquid Glass UI)
 ```bash
-streamlit run app.py
+uvicorn app:app --host 0.0.0.0 --port 8501
 ```
 
 ### Test the Scraper & Pipeline Locally
